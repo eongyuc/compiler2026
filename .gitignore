@@ -1,0 +1,30 @@
+
+# Object files
+*.o
+
+# Executable files
+a.out
+cminus_cimpl
+cminus_lex
+cminus_parser
+cminus_semantic
+
+# Flex generated files
+lex.yy.c
+
+# Bison generated files
+*.tab.c
+*.tab.h
+*.output
+y.tab.c
+y.tab.h
+
+# Windows metadata
+*:Zone.Identifier
+
+# Temporary files
+*.tmp
+*.swp
+
+# VS Code settings
+.vscode/
