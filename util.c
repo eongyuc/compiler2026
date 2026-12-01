@@ -14,28 +14,42 @@
  */
 void printToken( TokenType token, const char* tokenString )
 { switch (token)
-  { case IF:
-    case THEN:
+  { 
+    /* Reserved words */
+    case IF:
     case ELSE:
-    case END:
-    case REPEAT:
-    case UNTIL:
-    case READ:
-    case WRITE:
+    case WHILE:
+    case RETURN:
+    case INT:
+    case VOID:
       fprintf(listing,
          "reserved word: %s\n",tokenString);
       break;
+
+      /* Special symbols */
     case ASSIGN: fprintf(listing,":=\n"); break;
     case LT: fprintf(listing,"<\n"); break;
+    case LE: fprintf(listing, "<=\n"); break;
+    case GT:     fprintf(listing, ">\n"); break;
+    case GE:     fprintf(listing, ">=\n"); break;
     case EQ: fprintf(listing,"=\n"); break;
+    case NE: fprintf(listing, "!=\n"); break;
+
     case LPAREN: fprintf(listing,"(\n"); break;
     case RPAREN: fprintf(listing,")\n"); break;
+    case LBRACE: fprintf(listing, "[\n"); break;
+    case RBRACE: fprintf(listing, "]\n"); break;
+    case LCURLY: fprintf(listing, "{\n"); break;
+    case RCURLY: fprintf(listing, "}\n"); break;
+
     case SEMI: fprintf(listing,";\n"); break;
+    case COMMA:  fprintf(listing, ",\n"); break;
+
     case PLUS: fprintf(listing,"+\n"); break;
     case MINUS: fprintf(listing,"-\n"); break;
     case TIMES: fprintf(listing,"*\n"); break;
     case OVER: fprintf(listing,"/\n"); break;
-    case ENDFILE: fprintf(listing,"EOF\n"); break;
+
     case NUM:
       fprintf(listing,
           "NUM, val= %s\n",tokenString);
@@ -44,6 +58,11 @@ void printToken( TokenType token, const char* tokenString )
       fprintf(listing,
           "ID, name= %s\n",tokenString);
       break;
+
+    case ENDFILE:
+      fprintf(listing, "EOF\n");
+      break;
+
     case ERROR:
       fprintf(listing,
           "ERROR: %s\n",tokenString);
@@ -108,7 +127,7 @@ char * copyString(char * s)
 /* Variable indentno is used by printTree to
  * store current number of spaces to indent
  */
-static indentno = 0;
+static int indentno = 0;
 
 /* macros to increase/decrease indentation */
 #define INDENT indentno+=2
