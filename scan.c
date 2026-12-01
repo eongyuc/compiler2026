@@ -11,7 +11,8 @@
 
 /* states in scanner DFA */
 typedef enum
-   { START,INASSIGN,INCOMMENT,INNUM,INID,DONE }
+   { START,INEQ,INLT,INGT,INNE,INOVER,INCOMMENT,
+    INCOMMENT_,INNUM,INID,DONE }
    StateType;
 
 /* lexeme of identifier or reserved word */
@@ -56,9 +57,9 @@ static struct
     { char* str;
       TokenType tok;
     } reservedWords[MAXRESERVED]
-   = {{"if",IF},{"then",THEN},{"else",ELSE},{"end",END},
-      {"repeat",REPEAT},{"until",UNTIL},{"read",READ},
-      {"write",WRITE}};
+   = {{"if", IF},{"else", ELSE},{"while", WHILE},{"return",RETURN},
+      {"int",INT},{"void",VOID}
+    };
 
 /* lookup an identifier to see if it is a reserved word */
 /* uses linear search */
