@@ -123,9 +123,6 @@ TokenType getToken(void)
                currentToken = ENDFILE;
                break;
 
-             case '<':
-               currentToken = LT;
-               break;
              case '+':
                currentToken = PLUS;
                break;
@@ -181,17 +178,59 @@ TokenType getToken(void)
          }
          else if (c == '}') state = START;
          break;
-       case INASSIGN:
+
+      case INEQ:
          state = DONE;
+
          if (c == '=')
-           currentToken = ASSIGN;
+          currentToken = EQ;
          else
-         { /* backup in the input */
-           ungetNextChar();
-           save = FALSE;
-           currentToken = ERROR;
+         {
+          ungetNextChar();
+          save = FALSE;
+          currentToken = ASSIGN;
          }
          break;
+      
+      case INLT:
+          state = DONE;
+
+          if (c == '=')
+              currentToken = LE;
+          else
+          {
+              ungetNextChar();
+              save = FALSE;
+              currentToken = LT;
+          }
+          break;
+      
+      case INGT:
+          state = DONE;
+
+          if (c == '=')
+              currentToken = GE;
+          else
+          {
+              ungetNextChar();
+              save = FALSE;
+              currentToken = GT;
+          }
+          break;
+        
+      case INNE:
+          state = DONE;
+
+          if (c == '=')
+              currentToken = NE;
+          else
+          {
+              ungetNextChar();
+              save = FALSE;
+              currentToken = ERROR; // ! 는 단독으로 쓸 수 없음.
+          }
+          break;
+
        case INNUM:
          if (!isdigit(c))
          { /* backup in the input */
