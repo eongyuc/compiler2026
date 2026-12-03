@@ -57,32 +57,59 @@ whitespace  [ \t\r]+
 {identifier}    {return ID;}
 {newline}       {lineno++;}
 {whitespace}    {/* skip whitespace */}
-"{"             { char c;
-                  do
-                  { c = input();
-                    if (c == EOF) break;
-                    if (c == '\n') lineno++;
-                  } while (c != '}');
+
+"/*"            {
+                    int c;
+                    int prev = 0;
+
+                    while ((c = input()) != 0)
+                    {
+                        if (c == '\n')
+                            lineno++;
+
+                        if (prev == '*' && c == '/')
+                            break;
+
+                        prev = c;
+                    }
                 }
+
 .               {return ERROR;}
 
 %%
 
+
 TokenType getToken(void)
-{ static int firstTime = TRUE;
-  TokenType currentToken;
-  if (firstTime)
-  { firstTime = FALSE;
-    lineno++;
-    yyin = source;
-    yyout = listing;
-  }
-  currentToken = yylex();
-  strncpy(tokenString,yytext,MAXTOKENLEN);
-  if (TraceScan) {
-    fprintf(listing,"\t%d: ",lineno);
-    printToken(currentToken,tokenString);
-  }
-  return currentToken;
+{
+    static int firstTime = TRUE;
+    TokenType currentToken;
+
+    if (firstTime)
+    {
+        firstTime = FALSE;
+        lineno++;
+        yyin = source;
+        yyout = listing;
+    }
+
+    currentToken = yylex();
+
+    if (currentToken == ENDFILE)
+    {
+        tokenString[0] = '\0';
+    }
+    else
+    {
+        strncpy(tokenString, yytext, MAXTOKENLEN);
+        tokenString[MAXTOKENLEN] = '\0';
+    }
+
+    if (TraceScan)
+    {
+        fprintf(listing, "\t%d: ", lineno);
+        printToken(currentToken, tokenString);
+    }
+
+    return currentToken;
 }
 
