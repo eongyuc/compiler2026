@@ -170,14 +170,39 @@ TokenType getToken(void)
            }
          }
          break;
-       case INCOMMENT:
-         save = FALSE;
-         if (c == EOF)
-         { state = DONE;
-           currentToken = ENDFILE;
-         }
-         else if (c == '}') state = START;
-         break;
+
+      case INCOMMENT:
+          save = FALSE;
+
+          if (c == EOF)
+          {
+              state = DONE;
+              currentToken = ENDFILE;
+          }
+          else if (c == '*')
+          {
+              state = INCOMMENT_;
+          }
+          break;
+
+      case INCOMMENT_:
+          save = FALSE;
+
+          if (c == EOF)
+          {
+              state = DONE;
+              currentToken = ENDFILE;
+          }
+          else if (c == '/')
+          {
+              state = START;
+          }
+          else if (c != '*')
+          {
+              state = INCOMMENT;
+          }
+          break;
+
 
       case INEQ:
          state = DONE;
@@ -231,6 +256,22 @@ TokenType getToken(void)
           }
           break;
 
+      case INOVER:
+          if (c == '*')
+          {
+              save = FALSE;
+              tokenStringIndex = 0;
+              state = INCOMMENT;
+          }
+          else
+          {
+              ungetNextChar();
+              save = FALSE;
+              state = DONE;
+              currentToken = OVER;
+          }
+          break;
+
        case INNUM:
          if (!isdigit(c))
          { /* backup in the input */
@@ -240,8 +281,9 @@ TokenType getToken(void)
            currentToken = NUM;
          }
          break;
+
        case INID:
-         if (!isalpha(c))
+         if (!isalnum(c))
          { /* backup in the input */
            ungetNextChar();
            save = FALSE;
@@ -256,7 +298,7 @@ TokenType getToken(void)
          currentToken = ERROR;
          break;
      }
-     if ((save) && (tokenStringIndex <= MAXTOKENLEN))
+     if ((save) && (tokenStringIndex < MAXTOKENLEN))
        tokenString[tokenStringIndex++] = (char) c;
      if (state == DONE)
      { tokenString[tokenStringIndex] = '\0';
