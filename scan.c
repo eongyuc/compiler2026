@@ -93,16 +93,28 @@ TokenType getToken(void)
      { case START:
          if (isdigit(c))
            state = INNUM;
+
          else if (isalpha(c))
            state = INID;
-         else if (c == ':')
-           state = INASSIGN;
-         else if ((c == ' ') || (c == '\t') || (c == '\n'))
+
+         else if (c == '=')
+           state = INEQ;
+
+         else if (c == '<')
+          state = INLT;
+
+         else if (c == '>')
+          state = INGT;
+
+         else if (c == '!')
+          state = INNE;
+
+         else if (c == '/')
+          state = INOVER;
+
+         else if ((c == ' ') || (c == '\t') || (c == '\n') || (c == '\r'))
            save = FALSE;
-         else if (c == '{')
-         { save = FALSE;
-           state = INCOMMENT;
-         }
+
          else
          { state = DONE;
            switch (c)
@@ -110,9 +122,7 @@ TokenType getToken(void)
                save = FALSE;
                currentToken = ENDFILE;
                break;
-             case '=':
-               currentToken = EQ;
-               break;
+
              case '<':
                currentToken = LT;
                break;
@@ -125,18 +135,38 @@ TokenType getToken(void)
              case '*':
                currentToken = TIMES;
                break;
-             case '/':
-               currentToken = OVER;
-               break;
+
              case '(':
                currentToken = LPAREN;
                break;
              case ')':
                currentToken = RPAREN;
                break;
+            
+             case '{':
+               currentToken = LCURLY;
+               break;
+             case '}':
+               currentToken = RCURLY;
+               break;
+
+             case '[':
+               currentToken = LBRACE;
+               break;
+            
+             case ']':
+               currentToken = RBRACE;
+               break;
+
+
              case ';':
                currentToken = SEMI;
                break;
+
+             case ',':
+               currentToken = COMMA;
+               break;
+
              default:
                currentToken = ERROR;
                break;
