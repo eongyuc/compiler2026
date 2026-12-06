@@ -45,7 +45,7 @@
 #endif
 
 /* MAXRESERVED = the number of reserved words */
-#define MAXRESERVED 8
+#define MAXRESERVED 6
 
 /* Yacc/Bison generates its own integer values
  * for tokens
@@ -61,14 +61,36 @@ extern int lineno; /* source line number for listing */
 /**************************************************/
 /***********   Syntax tree for parsing ************/
 /**************************************************/
+// 변경한 부분.
+typedef enum
+{
+    DeclK, StmtK, ExpK
+} NodeKind;
 
-typedef enum {StmtK,ExpK} NodeKind;
-typedef enum {IfK,RepeatK,AssignK,ReadK,WriteK} StmtKind;
-typedef enum {OpK,ConstK,IdK} ExpKind;
+typedef enum
+{
+    VarK, FunK, ParamK, VoidParamK
+} DeclKind;
+
+typedef enum
+{
+    CompK, IfK, IfElseK, WhileK, ReturnK, VoidReturnK
+} StmtKind;
+
+typedef enum
+{
+    AssignK, OpK, ConstK, IdK, CallK
+} ExpKind;
 
 /* ExpType is used for type checking */
-typedef enum {Void,Integer,Boolean} ExpType;
+// 변경한 부분. 배열 자료형 선언
+typedef enum
+{
+    Void, Integer, VoidArray, IntegerArray
+} ExpType;
 
+// IfElse의 child 3개가 최대임.
+// 함수에 매개변수가 10개 존재하는 경우는 compound statement에 sibling으로 연결.
 #define MAXCHILDREN 3
 
 typedef struct treeNode
@@ -76,7 +98,7 @@ typedef struct treeNode
      struct treeNode * sibling;
      int lineno;
      NodeKind nodekind;
-     union { StmtKind stmt; ExpKind exp;} kind;
+     union { DeclKind decl; StmtKind stmt; ExpKind exp;} kind; // DeclKind 추가
      union { TokenType op;
              int val;
              char * name; } attr;
