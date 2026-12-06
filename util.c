@@ -156,17 +156,42 @@ char * copyString(char * s)
 /* Variable indentno is used by printTree to
  * store current number of spaces to indent
  */
+ // 공백의 개수
 static int indentno = 0;
 
 /* macros to increase/decrease indentation */
+// 들여쓰기할 공백 수 조절
 #define INDENT indentno+=2
 #define UNINDENT indentno-=2
 
 /* printSpaces indents by printing spaces */
+// 현재 들여쓰기 수 만큼 공백 출력
 static void printSpaces(void)
 { int i;
   for (i=0;i<indentno;i++)
     fprintf(listing," ");
+}
+
+// 타입을 string으로 바꿔주는 함수
+static const char *typeToString(ExpType type)
+{
+    switch (type)
+    {
+        case Void:
+            return "void";
+
+        case Integer:
+            return "int";
+
+        case VoidArray:
+            return "void[]";
+
+        case IntegerArray:
+            return "int[]";
+
+        default:
+            return "unknown";
+    }
 }
 
 /* procedure printTree prints a syntax tree to the 
@@ -177,48 +202,113 @@ void printTree( TreeNode * tree )
   INDENT;
   while (tree != NULL) {
     printSpaces();
-    if (tree->nodekind==StmtK)
-    { switch (tree->kind.stmt) {
-        case IfK:
-          fprintf(listing,"If\n");
-          break;
-        case RepeatK:
-          fprintf(listing,"Repeat\n");
-          break;
-        case AssignK:
-          fprintf(listing,"Assign to: %s\n",tree->attr.name);
-          break;
-        case ReadK:
-          fprintf(listing,"Read: %s\n",tree->attr.name);
-          break;
-        case WriteK:
-          fprintf(listing,"Write\n");
-          break;
-        default:
-          fprintf(listing,"Unknown ExpNode kind\n");
-          break;
-      }
+    if (tree->nodekind == DeclK) {
+        switch (tree->kind.decl)
+        {
+            case VarK:
+                fprintf(listing,
+                        "Variable Declaration: name = %s, type = %s\n",
+                        tree->attr.name,
+                        typeToString(tree->type));
+                break;
+
+            case FunK:
+                fprintf(listing,
+                        "Function Declaration: name = %s, return type = %s\n",
+                        tree->attr.name,
+                        typeToString(tree->type));
+                break;
+
+            case ParamK:
+                fprintf(listing,
+                        "Parameter: name = %s, type = %s\n",
+                        tree->attr.name,
+                        typeToString(tree->type));
+                break;
+
+            case VoidParamK:
+                fprintf(listing, "Void Parameter\n");
+                break;
+
+            default:
+                fprintf(listing, "Unknown DeclNode kind\n");
+                break;
+        }
     }
-    else if (tree->nodekind==ExpK)
-    { switch (tree->kind.exp) {
-        case OpK:
-          fprintf(listing,"Op: ");
-          printToken(tree->attr.op,"\0");
-          break;
-        case ConstK:
-          fprintf(listing,"Const: %d\n",tree->attr.val);
-          break;
-        case IdK:
-          fprintf(listing,"Id: %s\n",tree->attr.name);
-          break;
-        default:
-          fprintf(listing,"Unknown ExpNode kind\n");
-          break;
-      }
+
+    else if (tree->nodekind == StmtK)
+    {
+        switch (tree->kind.stmt)
+        {
+            case CompK:
+                fprintf(listing, "Compound Statement:\n");
+                break;
+
+            case IfK:
+                fprintf(listing, "If Statement:\n");
+                break;
+
+            case IfElseK:
+                fprintf(listing, "If-Else Statement:\n");
+                break;
+
+            case WhileK:
+                fprintf(listing, "While Statement:\n");
+                break;
+
+            case ReturnK:
+                fprintf(listing, "Return Statement:\n");
+                break;
+
+            case VoidReturnK:
+                fprintf(listing, "Non-value Return Statement\n");
+                break;
+
+            default:
+                fprintf(listing, "Unknown StmtNode kind\n");
+                break;
+        }
     }
+
+    else if (tree->nodekind == ExpK)
+    {
+        switch (tree->kind.exp)
+        {
+            case AssignK:
+                fprintf(listing, "Assign:\n");
+                break;
+
+            case OpK:
+                fprintf(listing, "Op: ");
+                printToken(tree->attr.op, "");
+                break;
+
+            case ConstK:
+                fprintf(listing, "Const: %d\n",
+                        tree->attr.val);
+                break;
+
+            case IdK:
+                fprintf(listing, "Variable: name = %s\n",
+                        tree->attr.name);
+                break;
+
+            case CallK:
+                fprintf(listing, "Call: function name = %s\n",
+                        tree->attr.name);
+                break;
+
+            default:
+                fprintf(listing, "Unknown ExpNode kind\n");
+                break;
+        }
+    }
+
     else fprintf(listing,"Unknown node kind\n");
+
     for (i=0;i<MAXCHILDREN;i++)
          printTree(tree->child[i]);
+
     tree = tree->sibling;
   }
   UNINDENT;
