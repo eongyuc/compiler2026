@@ -283,7 +283,7 @@ TokenType getToken(void)
          break;
 
        case INID:
-         if (!isalnum(c))
+         if (!isalnum(c)) // 알파벳이나 숫자가 아닌 경우 전으로 하나 뱉고 token=id
          { /* backup in the input */
            ungetNextChar();
            save = FALSE;
