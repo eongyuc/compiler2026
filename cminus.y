@@ -4,26 +4,44 @@
 /* Compiler Construction: Principles and Practice   */
 /* Kenneth C. Louden                                */
 /****************************************************/
+/* savedName, savedLineNo 제거, yyerror() 함수 원형 추가 */
 %{
-#define YYPARSER /* distinguishes Yacc output from other code files */
+  #define YYPARSER
 
-#include "globals.h"
-#include "util.h"
-#include "scan.h"
-#include "parse.h"
+  #include "globals.h"
+  #include "util.h"
+  #include "scan.h"
+  #include "parse.h"
 
-#define YYSTYPE TreeNode *
-static char * savedName; /* for use in assignments */
-static int savedLineNo;  /* ditto */
-static TreeNode * savedTree; /* stores syntax tree for later return */
-static int yylex(void); // added 11/2/11 to ensure no conflict with lex
+  #define YYSTYPE TreeNode *
 
+  static TreeNode *savedTree;
+  static int yylex(void);
+  int yyerror(char *message);
 %}
+/* cminus.l에 있는 token이름과 일치 시킴 */
+/* Reserved words */
+%token IF ELSE WHILE RETURN INT VOID
 
-%token IF THEN ELSE END REPEAT UNTIL READ WRITE
-%token ID NUM 
-%token ASSIGN EQ LT PLUS MINUS TIMES OVER LPAREN RPAREN SEMI
-%token ERROR 
+/* Identifier and number */
+%token ID NUM
+
+/* Relational and assignment operators */
+%token ASSIGN EQ NE LT LE GT GE
+
+/* Arithmetic operators */
+%token PLUS MINUS TIMES OVER
+
+/* Brackets */
+%token LPAREN RPAREN
+%token LBRACE RBRACE
+%token LCURLY RCURLY
+
+/* Separators */
+%token SEMI COMMA
+
+/* Lexical error */
+%token ERROR
 
 %% /* Grammar for TINY */
 
