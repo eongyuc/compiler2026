@@ -158,7 +158,20 @@ factor      : LPAREN exp RPAREN
                  }
             | error { $$ = NULL; }
             ;
+identifier
+    : ID
+      {
+          $$ = $1;
+      }
+    ;
 
+number
+  : NUM
+    {
+        $$ = $1;
+    }
+  ;
+  
 %%
 
 int yyerror(char * message)
@@ -173,7 +186,25 @@ int yyerror(char * message)
  * compatible with ealier versions of the TINY scanner
  */
 static int yylex(void)
-{ return getToken(); }
+{
+    TokenType token = getToken();
+
+    yylval = NULL;
+
+    if (token == ID)
+    {
+        yylval = newExpNode(IdK);
+        yylval->attr.name = copyString(tokenString);
+    }
+    else if (token == NUM)
+    {
+        yylval = newExpNode(ConstK);
+        yylval->attr.val = atoi(tokenString);
+        yylval->type = Integer;
+    }
+
+    return token;
+}
 
 TreeNode * parse(void)
 { yyparse();
