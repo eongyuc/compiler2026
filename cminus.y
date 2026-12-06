@@ -171,7 +171,19 @@ number
         $$ = $1;
     }
   ;
-  
+
+type_specifier
+    : INT
+      {
+          $$ = newDeclNode(VarK);
+          $$->type = Integer;
+      }
+    | VOID
+      {
+          $$ = newDeclNode(VarK);
+          $$->type = Void;
+      }
+    ;
 %%
 
 int yyerror(char * message)
