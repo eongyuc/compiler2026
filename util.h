@@ -15,6 +15,9 @@
  */
 void printToken( TokenType, const char* );
 
+// 새로운 함수 선언 추가.
+TreeNode * newDeclNode(DeclKind);
+
 /* Function newStmtNode creates a new statement
  * node for syntax tree construction
  */
