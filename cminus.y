@@ -301,6 +301,16 @@ selection_stmt
       }
     ;
 
+iteration_stmt
+    : WHILE LPAREN expression RPAREN statement
+      {
+          $$ = newStmtNode(WhileK);
+
+          $$->child[0] = $3;
+          $$->child[1] = $5;
+      }
+    ;
+
 return_stmt
     : RETURN SEMI /* return값이 없어도 reduce */
       {
@@ -311,6 +321,32 @@ return_stmt
           $$ = newStmtNode(ReturnK);
 
           $$->child[0] = $2;
+      }
+    ;
+
+expression
+    : var ASSIGN expression
+      {
+          $$ = newExpNode(AssignK);
+
+          $$->child[0] = $1;
+          $$->child[1] = $3;
+      }
+    | simple_expression
+      {
+          $$ = $1;
+      }
+    ;
+
+var
+    : identifier
+      {
+          $$ = $1;
+      }
+    | identifier LBRACE expression RBRACE
+      {
+          $$ = $1;
+          $$->child[0] = $3;
       }
     ;
 
