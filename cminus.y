@@ -397,6 +397,79 @@ simple_expression
       }
     ;
 
+addop
+    : PLUS
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = PLUS;
+      }
+    | MINUS
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = MINUS;
+      }
+    ;
+
+additive_expression
+    : additive_expression addop term
+      {
+          $$ = $2;
+
+          $$->child[0] = $1;
+          $$->child[1] = $3;
+      }
+    | term
+      {
+          $$ = $1;
+      }
+    ;
+
+mulop
+    : TIMES
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = TIMES;
+      }
+    | OVER
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = OVER;
+      }
+    ;
+
+term
+    : term mulop factor
+      {
+          $$ = $2;
+
+          $$->child[0] = $1;
+          $$->child[1] = $3;
+      }
+    | factor
+      {
+          $$ = $1;
+      }
+    ;
+
+factor
+    : LPAREN expression RPAREN
+      {
+          $$ = $2;
+      }
+    | var
+      {
+          $$ = $1;
+      }
+    | call
+      {
+          $$ = $1;
+      }
+    | number
+      {
+          $$ = $1;
+      }
+    ;
+
 identifier
     : ID
       {
