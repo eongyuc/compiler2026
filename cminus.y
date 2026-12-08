@@ -128,6 +128,66 @@ fun_declaration
       }
     ;
 
+params
+    : param_list
+      {
+          $$ = $1;
+      }
+    | VOID
+      {
+          $$ = newDeclNode(VoidParamK);
+          $$->type = Void;
+      }
+    ;
+
+param_list
+    : param_list COMMA param
+      {
+          TreeNode *t = $1;
+
+          if (t != NULL)
+          {
+              while (t->sibling != NULL)
+                  t = t->sibling;
+
+              t->sibling = $3;
+              $$ = $1;
+          }
+          else
+              $$ = $3;
+      }
+    | param
+      {
+          $$ = $1;
+      }
+    ;
+
+param
+    : type_specifier identifier
+      {
+          $$ = $1;
+          $$->kind.decl = ParamK;
+          $$->attr.name = $2->attr.name;
+          $$->lineno = $2->lineno;
+
+          free($2);
+      }
+    | type_specifier identifier LBRACE RBRACE
+      {
+          $$ = $1;
+          $$->kind.decl = ParamK;
+          $$->attr.name = $2->attr.name;
+          $$->lineno = $2->lineno;
+
+          if ($$->type == Integer)
+              $$->type = IntegerArray;
+          else
+              $$->type = VoidArray;
+
+          free($2);
+      }
+    ;
+
 identifier
     : ID
       {
