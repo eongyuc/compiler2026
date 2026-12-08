@@ -350,6 +350,53 @@ var
       }
     ;
 
+relop
+    : LE
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = LE;
+      }
+    | LT
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = LT;
+      }
+    | GT
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = GT;
+      }
+    | GE
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = GE;
+      }
+    | EQ
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = EQ;
+      }
+    | NE
+      {
+          $$ = newExpNode(OpK);
+          $$->attr.op = NE;
+      }
+    ;
+
+simple_expression
+    : additive_expression relop additive_expression
+      {
+          $$ = $2;
+
+          $$->child[0] = $1;
+          $$->child[1] = $3;
+      }
+    | additive_expression
+      {
+          $$ = $1;
+      }
+    ;
+
 identifier
     : ID
       {
