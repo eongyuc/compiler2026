@@ -43,7 +43,10 @@
 /* Lexical error */
 %token ERROR
 
-%% /* Grammar for TINY */
+%nonassoc LOWER_THAN_ELSE
+%nonassoc ELSE
+
+%% /* Grammar */
 
 program
     : declaration_list
@@ -262,6 +265,52 @@ statement
     | return_stmt
       {
           $$ = $1;
+      }
+    ;
+
+expression_stmt
+    : expression SEMI
+      {
+          $$ = $1;
+      }
+    | SEMI /* 세미콜론만 존재하는 statement도 문법적으로 가능 */
+      {
+          $$ = NULL;
+      }
+    ;
+
+selection_stmt
+    : IF LPAREN expression RPAREN statement
+      %prec LOWER_THAN_ELSE 
+      /* 위 문장으로 else보다 낮은 우선순위에 있게 됨. */
+      /* if가 나왔는데 lookahead가 ELSE인 경우 shift 함. reduce하면 else없는 if문이 묶여버림. */
+      /* 결국 가까운 if에 else가 연결됨. */
+      {
+          $$ = newStmtNode(IfK);
+
+          $$->child[0] = $3;
+          $$->child[1] = $5;
+      }
+    | IF LPAREN expression RPAREN statement ELSE statement
+      {
+          $$ = newStmtNode(IfElseK);
+
+          $$->child[0] = $3;
+          $$->child[1] = $5;
+          $$->child[2] = $7;
+      }
+    ;
+
+return_stmt
+    : RETURN SEMI /* return값이 없어도 reduce */
+      {
+          $$ = newStmtNode(VoidReturnK);
+      }
+    | RETURN expression SEMI
+      {
+          $$ = newStmtNode(ReturnK);
+
+          $$->child[0] = $2;
       }
     ;
 
