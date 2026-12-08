@@ -470,6 +470,49 @@ factor
       }
     ;
 
+call
+    : identifier LPAREN args RPAREN
+      {
+          $$ = $1;
+
+          $$->kind.exp = CallK;
+          $$->child[0] = $3;
+      }
+    ;
+
+args
+    : arg_list
+      {
+          $$ = $1;
+      }
+    | /* empty */
+      {
+          $$ = NULL;
+      }
+    ;
+
+arg_list
+    : arg_list COMMA expression
+      {
+          TreeNode *t = $1;
+
+          if (t != NULL)
+          {
+              while (t->sibling != NULL)
+                  t = t->sibling;
+
+              t->sibling = $3;
+              $$ = $1;
+          }
+          else
+              $$ = $3;
+      }
+    | expression
+      {
+          $$ = $1;
+      }
+    ;
+
 identifier
     : ID
       {
