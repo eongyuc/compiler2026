@@ -188,6 +188,83 @@ param
       }
     ;
 
+compound_stmt
+    : LCURLY local_declarations statement_list RCURLY
+      {
+          $$ = newStmtNode(CompK);
+
+          $$->child[0] = $2;
+          $$->child[1] = $3;
+      }
+    ;
+
+local_declarations
+    : local_declarations var_declaration
+      {
+          TreeNode *t = $1;
+
+          if (t != NULL)
+          {
+              while (t->sibling != NULL)
+                  t = t->sibling;
+
+              t->sibling = $2;
+              $$ = $1;
+          }
+          else
+              $$ = $2;
+      }
+    | /* empty */
+      {
+          $$ = NULL;
+      }
+    ;
+
+statement_list
+    : statement_list statement
+      {
+          TreeNode *t = $1;
+
+          if (t != NULL)
+          {
+              while (t->sibling != NULL)
+                  t = t->sibling;
+
+              t->sibling = $2;
+              $$ = $1;
+          }
+          else
+              $$ = $2;
+      }
+    | /* empty */
+      {
+          $$ = NULL;
+      }
+    ;
+
+statement
+    : expression_stmt
+      {
+          $$ = $1;
+      }
+    | compound_stmt
+      {
+          $$ = $1;
+      }
+    | selection_stmt
+      {
+          $$ = $1;
+      }
+    | iteration_stmt
+      {
+          $$ = $1;
+      }
+    | return_stmt
+      {
+          $$ = $1;
+      }
+    ;
+
 identifier
     : ID
       {
