@@ -86,12 +86,14 @@ typedef enum
 // 변경한 부분. 배열 자료형 선언
 typedef enum
 {
-    Void, Integer, VoidArray, IntegerArray
+    Void, Integer, VoidArray, IntegerArray, Undetermined
 } ExpType;
 
 // IfElse의 child 3개가 최대임.
 // 함수에 매개변수가 10개 존재하는 경우는 compound statement에 sibling으로 연결.
 #define MAXCHILDREN 3
+
+struct ScopeRec;
 
 typedef struct treeNode
    { struct treeNode * child[MAXCHILDREN];
@@ -103,6 +105,9 @@ typedef struct treeNode
              int val;
              char * name; } attr;
      ExpType type; /* for type checking of exps */
+
+    struct ScopeRec *scope;
+
    } TreeNode;
 
 /**************************************************/

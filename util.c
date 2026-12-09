@@ -93,6 +93,7 @@ void printToken( TokenType token, const char* tokenString )
         t->lineno = lineno;
         t->attr.name = NULL;
         t->type = Void;
+        t->scope = NULL;
     }
 
     return t;
@@ -114,6 +115,7 @@ TreeNode * newStmtNode(StmtKind kind)
     t->lineno = lineno;
     t->attr.name = NULL;
     t->type = Void;
+    t->scope = NULL;
   }
   return t;
 }
@@ -133,7 +135,8 @@ TreeNode * newExpNode(ExpKind kind)
     t->kind.exp = kind;
     t->lineno = lineno;
     t->attr.name = NULL;
-    t->type = Void;
+    t->type = Undetermined;
+    t->scope = NULL;
   }
   return t;
 }
@@ -188,6 +191,9 @@ static const char *typeToString(ExpType type)
 
         case IntegerArray:
             return "int[]";
+        
+        case Undetermined:
+            return "undetermined";
 
         default:
             return "unknown";
