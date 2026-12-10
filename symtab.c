@@ -37,6 +37,70 @@ static Scope globalScope = NULL;
 static Scope currentScope = NULL;
 static Scope scopeList = NULL;
 
+
+Scope sc_create(char *name)
+{
+    // 새로운 Scope를 저장할 공간을 Heap에 할당
+    Scope scope = (Scope)malloc(sizeof(struct ScopeRec));
+
+    if (scope == NULL)
+    {
+        fprintf(listing, "Out of memory error\n");
+        exit(1);
+    }
+
+    // 이름과 상위 Scope 설정
+    scope->name = name;
+    scope->parent = currentScope;
+
+    // Scope의 깊이 설정
+    if (currentScope == NULL)
+    {
+        scope->depth = 0;
+        globalScope = scope;
+    }
+    else
+    {
+        scope->depth = currentScope->depth + 1;
+    }
+
+    // hash table 초기화
+    // 새로운 scope를 만들었으므로 아직 선언된 식별자가 하나도 없음.
+    for (int i = 0; i < SIZE; i++)
+    {
+        scope->hashTable[i] = NULL;
+    }
+
+    // 전체 scope 목록에 추가
+    scope->next = scopeList;
+    scopeList = scope;
+
+    return scope;
+}
+
+void sc_enter(Scope scope)
+{
+    currentScope = scope;
+}
+
+void sc_exit(void)
+{
+    if (currentScope != NULL)
+    {
+        currentScope = currentScope->parent;
+    }
+}
+
+Scope sc_current(void)
+{
+    return currentScope;
+}
+
+Scope sc_global(void)
+{
+    return globalScope;
+}
+
 /* Procedure st_insert inserts line numbers and
  * memory locations into the symbol table
  * loc = memory location is inserted only the

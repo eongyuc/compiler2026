@@ -13,13 +13,6 @@
 
 #define SIZE 211
 
-#ifndef _SYMTAB_H_
-#define _SYMTAB_H_
-
-#include "globals.h"
-
-#define SIZE 211
-
 /* Line number list */
 typedef struct LineListRec
 {
@@ -57,6 +50,13 @@ typedef struct ScopeRec
     struct ScopeRec *next;
 
 } *Scope;
+
+/* Scope management functions */
+Scope sc_create(char *name);
+void sc_enter(Scope scope);
+void sc_exit(void);
+Scope sc_current(void);
+Scope sc_global(void);
 
 
 /* Procedure st_insert inserts line numbers and
