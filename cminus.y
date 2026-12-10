@@ -19,6 +19,10 @@
   static int yylex(void);
   int yyerror(char *message);
 %}
+
+/* 위치 추적 */
+%locations
+
 /* cminus.l에 있는 token이름과 일치 시킴 */
 /* Reserved words */
 %token IF ELSE WHILE RETURN INT VOID
@@ -196,6 +200,8 @@ compound_stmt
       {
           $$ = newStmtNode(CompK);
 
+          $$->lineno = @$.last_line; // 추가
+
           $$->child[0] = $2;
           $$->child[1] = $3;
       }
@@ -288,6 +294,8 @@ selection_stmt
       {
           $$ = newStmtNode(IfK);
 
+          $$->lineno = @$.last_line; // 추가
+
           $$->child[0] = $3;
           $$->child[1] = $5;
       }
@@ -306,6 +314,8 @@ iteration_stmt
       {
           $$ = newStmtNode(WhileK);
 
+          $$->lineno = @$.last_line; // 추가
+
           $$->child[0] = $3;
           $$->child[1] = $5;
       }
@@ -315,10 +325,14 @@ return_stmt
     : RETURN SEMI /* return값이 없어도 reduce */
       {
           $$ = newStmtNode(VoidReturnK);
+
+          $$->lineno = @$.last_line; // 추가
       }
     | RETURN expression SEMI
       {
           $$ = newStmtNode(ReturnK);
+
+          $$->lineno = @$.last_line; // 추가
 
           $$->child[0] = $2;
       }
@@ -328,6 +342,8 @@ expression
     : var ASSIGN expression
       {
           $$ = newExpNode(AssignK);
+
+          $$->lineno = @$.first_line; // 추가
 
           $$->child[0] = $1;
           $$->child[1] = $3;
@@ -388,6 +404,8 @@ simple_expression
       {
           $$ = $2;
 
+          $$->lineno = @$.first_line; // 추가
+
           $$->child[0] = $1;
           $$->child[1] = $3;
       }
@@ -415,6 +433,8 @@ additive_expression
       {
           $$ = $2;
 
+          $$->lineno = @$.first_line; // 추가
+
           $$->child[0] = $1;
           $$->child[1] = $3;
       }
@@ -441,6 +461,8 @@ term
     : term mulop factor
       {
           $$ = $2;
+
+          $$->lineno = @$.first_line; // 추가
 
           $$->child[0] = $1;
           $$->child[1] = $3;
@@ -555,6 +577,12 @@ int yyerror(char * message)
 static int yylex(void)
 {
     TokenType token = getToken();
+
+    /* 추가 : 현재 Token의 위치 정보 */
+    yylloc.first_line = lineno;
+    yylloc.last_line = lineno;
+    yylloc.first_column = 1;
+    yylloc.last_column = 1;
 
     yylval = NULL;
 
