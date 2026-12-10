@@ -11,6 +11,54 @@
 
 #include "globals.h"
 
+#define SIZE 211
+
+#ifndef _SYMTAB_H_
+#define _SYMTAB_H_
+
+#include "globals.h"
+
+#define SIZE 211
+
+/* Line number list */
+typedef struct LineListRec
+{
+    int lineno;
+    struct LineListRec *next;
+} *LineList;
+
+
+/* Symbol table entry */
+typedef struct BucketListRec
+{
+    char *name;
+    LineList lines;
+    int memloc;
+
+    DeclKind kind;
+    ExpType type;
+    TreeNode *declaration;
+
+    struct BucketListRec *next;
+
+} *BucketList;
+
+
+/* Scope structure */
+typedef struct ScopeRec
+{
+    char *name;
+    int depth;
+
+    struct ScopeRec *parent;
+
+    BucketList hashTable[SIZE];
+
+    struct ScopeRec *next;
+
+} *Scope;
+
+
 /* Procedure st_insert inserts line numbers and
  * memory locations into the symbol table
  * loc = memory location is inserted only the

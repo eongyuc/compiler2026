@@ -32,6 +32,7 @@ static int hash ( char * key )
 }
 
 /* the list of line numbers of the source 
+  식별자가 등장한 줄 번호를 저장
  * code in which a variable is referenced
  */
 typedef struct LineListRec
@@ -39,7 +40,7 @@ typedef struct LineListRec
      struct LineListRec * next;
    } * LineList;
 
-/* The record in the bucket lists for
+/* The record in the bucket lists for. 개별 식별자의 정보를 저장
  * each variable, including name, 
  * assigned memory location, and
  * the list of line numbers in which
@@ -49,10 +50,17 @@ typedef struct BucketListRec
    { char * name;
      LineList lines;
      int memloc ; /* memory location for variable */
+
+     DeclKind kind;         // 변수, 함수, 매개변수 구분
+     ExpType type;          // 식별자의 자료형
+     TreeNode *declaration; // 해당 식별자의 선언 AST Node 주소
+
      struct BucketListRec * next;
+
    } * BucketList;
 
 /* the hash table */
+// 식별자를 저장하는 Hash table
 static BucketList hashTable[SIZE];
 
 /* Procedure st_insert inserts line numbers and

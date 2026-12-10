@@ -303,6 +303,8 @@ selection_stmt
       {
           $$ = newStmtNode(IfElseK);
 
+          $$->lineno = @$.last_line; // 추가
+
           $$->child[0] = $3;
           $$->child[1] = $5;
           $$->child[2] = $7;
