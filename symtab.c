@@ -129,16 +129,50 @@ void st_insert( char * name, int lineno, int loc )
   }
 } /* st_insert */
 
-/* Function st_lookup returns the memory 
- * location of a variable or -1 if not found
- */
-int st_lookup ( char * name )
-{ int h = hash(name);
-  BucketList l =  hashTable[h];
-  while ((l != NULL) && (strcmp(name,l->name) != 0))
-    l = l->next;
-  if (l == NULL) return -1;
-  else return l->memloc;
+static BucketList st_lookup_in_scope(Scope scope, char *name)
+{
+    // 검색할 scope가 존재하는지 확인
+    if (scope == NULL)
+        return NULL;
+
+    // 식별자의 hash값 계산
+    int h = hash(name);
+
+    BucketList l = scope->hashTable[h];
+
+    // hash collision을 고려하여 맞는 값 찾을 때까지 검색
+    while (l != NULL)
+    {
+        if (strcmp(name, l->name) == 0)
+            return l;
+
+        l = l->next;
+    }
+
+    return NULL;
+}
+
+BucketList st_lookup_current(char *name)
+{
+    return st_lookup_in_scope(currentScope, name);
+}
+
+BucketList st_lookup(char *name)
+{
+    Scope scope = currentScope;
+
+    while (scope != NULL)
+    {
+        BucketList entry =
+            st_lookup_in_scope(scope, name);
+
+        if (entry != NULL)
+            return entry;
+
+        scope = scope->parent;
+    }
+
+    return NULL;
 }
 
 /* Procedure printSymTab prints a formatted 
