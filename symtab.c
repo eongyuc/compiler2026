@@ -13,9 +13,6 @@
 #include <string.h>
 #include "symtab.h"
 
-/* SIZE is the size of the hash table */
-#define SIZE 211
-
 /* SHIFT is the power of two used as multiplier
    in hash function  */
 #define SHIFT 4
@@ -31,37 +28,14 @@ static int hash ( char * key )
   return temp;
 }
 
-/* the list of line numbers of the source 
-  식별자가 등장한 줄 번호를 저장
- * code in which a variable is referenced
- */
-typedef struct LineListRec
-   { int lineno;
-     struct LineListRec * next;
-   } * LineList;
-
-/* The record in the bucket lists for. 개별 식별자의 정보를 저장
- * each variable, including name, 
- * assigned memory location, and
- * the list of line numbers in which
- * it appears in the source code
- */
-typedef struct BucketListRec
-   { char * name;
-     LineList lines;
-     int memloc ; /* memory location for variable */
-
-     DeclKind kind;         // 변수, 함수, 매개변수 구분
-     ExpType type;          // 식별자의 자료형
-     TreeNode *declaration; // 해당 식별자의 선언 AST Node 주소
-
-     struct BucketListRec * next;
-
-   } * BucketList;
 
 /* the hash table */
 // 식별자를 저장하는 Hash table
 static BucketList hashTable[SIZE];
+
+static Scope globalScope = NULL;
+static Scope currentScope = NULL;
+static Scope scopeList = NULL;
 
 /* Procedure st_insert inserts line numbers and
  * memory locations into the symbol table
