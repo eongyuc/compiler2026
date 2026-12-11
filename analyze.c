@@ -9,6 +9,7 @@
 #include "globals.h"
 #include "symtab.h"
 #include "analyze.h"
+#include "util.h"
 
 /* counter for variable memory locations */
 static int location = 0;
@@ -49,7 +50,20 @@ static void nullProc(TreeNode * t)
 
 static void declareSymbol(TreeNode *t)
 {
-    /* 같은 Scope에 이미 선언되어 있는지 검사 */
+    /* 내장 함수 이름의 재선언 방지 */
+    if (t->lineno != 0 &&
+        (strcmp(t->attr.name, "input") == 0 ||
+         strcmp(t->attr.name, "output") == 0))
+    {
+        fprintf(listing,
+                "Error: redeclaration of \"%s\" at line %d\n",
+                t->attr.name, t->lineno);
+
+        Error = TRUE;
+        return;
+    }
+
+    /* 같은 Scope의 중복 선언 검사 */
     if (st_lookup_current(t->attr.name) != NULL)
     {
         fprintf(listing,
@@ -60,13 +74,71 @@ static void declareSymbol(TreeNode *t)
         return;
     }
 
-    /* 현재 Scope의 Symbol Table에 등록 */
+    /* 현재 Scope에 식별자 등록 */
     t->symbol = st_insert(t->attr.name,
                           t->lineno,
                           location++,
                           t->kind.decl,
                           t->type,
                           t);
+}
+
+static void insertBuiltins(void)
+{
+    /* int input(void) */
+    TreeNode *input = newDeclNode(FunK);
+
+    input->attr.name = "input";
+    input->type = Integer;
+    input->lineno = 0;
+
+    TreeNode *inputParam = newDeclNode(VoidParamK);
+
+    inputParam->type = Void;
+    inputParam->lineno = 0;
+
+    input->child[0] = inputParam;
+
+    /* Global Symbol Table에 input 등록 */
+    declareSymbol(input);
+
+    Scope inputScope = sc_create("input");
+    sc_enter(inputScope);
+
+    input->scope = inputScope;
+    inputParam->scope = inputScope;
+
+    sc_exit();
+
+
+    /* void output(int value) */
+    TreeNode *output = newDeclNode(FunK);
+
+    output->attr.name = "output";
+    output->type = Void;
+    output->lineno = 0;
+
+    TreeNode *outputParam = newDeclNode(ParamK);
+
+    outputParam->attr.name = "value";
+    outputParam->type = Integer;
+    outputParam->lineno = 0;
+
+    output->child[0] = outputParam;
+
+    /* Global Symbol Table에 output 등록 */
+    declareSymbol(output);
+
+    Scope outputScope = sc_create("output");
+    sc_enter(outputScope);
+
+    output->scope = outputScope;
+    outputParam->scope = outputScope;
+
+    /* output의 매개변수 등록 */
+    declareSymbol(outputParam);
+
+    sc_exit();
 }
 
 static void useSymbol(TreeNode *t)
@@ -242,6 +314,9 @@ void buildSymtab(TreeNode *syntaxTree)
     /* Global Scope 생성 및 진입 */
     Scope global = sc_create("global");
     sc_enter(global);
+
+    /* 내장 함수 등록 */
+    insertBuiltins();
 
     /* AST 순회 */
     traverse(syntaxTree, scopePreProc, scopePostProc);

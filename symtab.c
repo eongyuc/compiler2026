@@ -214,6 +214,18 @@ BucketList st_lookup_current(char *name)
 
 BucketList st_lookup(char *name)
 {
+    /* Built-in functions */
+    if (strcmp(name, "input") == 0 ||
+        strcmp(name, "output") == 0)
+    {
+        BucketList entry =
+            st_lookup_in_scope(globalScope, name);
+
+        if (entry != NULL)
+            return entry;
+    }
+
+    /* 일반적인 식별자 검색 */
     Scope scope = currentScope;
 
     while (scope != NULL)
