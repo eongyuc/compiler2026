@@ -45,53 +45,69 @@ static void nullProc(TreeNode * t)
  * identifiers stored in t into 
  * the symbol table 
  */
-static void insertNode( TreeNode * t)
-{ switch (t->nodekind)
-  { case StmtK:
-      switch (t->kind.stmt)
-      { case AssignK:
-        case ReadK:
-          if (st_lookup(t->attr.name) == -1)
-          /* not yet in table, so treat as new definition */
-            st_insert(t->attr.name,t->lineno,location++);
-          else
-          /* already in table, so ignore location, 
-             add line number of use only */ 
-            st_insert(t->attr.name,t->lineno,0);
-          break;
+static void scopePreProc(TreeNode *t)
+{
+    /* 현재 AST Node가 속한 Scope 기록 */
+    t->scope = sc_current();
+
+    switch (t->nodekind)
+    {
+        case DeclK:
+            /* Declaration 처리 */
+            break;
+
+        case StmtK:
+            /* Statement 처리 */
+            break;
+
+        case ExpK:
+            /* Expression 처리 */
+            break;
+
         default:
-          break;
-      }
-      break;
-    case ExpK:
-      switch (t->kind.exp)
-      { case IdK:
-          if (st_lookup(t->attr.name) == -1)
-          /* not yet in table, so treat as new definition */
-            st_insert(t->attr.name,t->lineno,location++);
-          else
-          /* already in table, so ignore location, 
-             add line number of use only */ 
-            st_insert(t->attr.name,t->lineno,0);
-          break;
+            break;
+    }
+}
+
+static void scopePostProc(TreeNode *t)
+{
+    switch (t->nodekind)
+    {
+        case DeclK:
+            /* 함수 Scope 탈출 처리 */
+            break;
+
+        case StmtK:
+            /* Compound Scope 탈출 처리 */
+            break;
+
         default:
-          break;
-      }
-      break;
-    default:
-      break;
-  }
+            break;
+    }
 }
 
 /* Function buildSymtab constructs the symbol 
  * table by preorder traversal of the syntax tree
  */
-void buildSymtab(TreeNode * syntaxTree)
-{ traverse(syntaxTree,insertNode,nullProc);
-  if (TraceAnalyze)
-  { fprintf(listing,"\nSymbol table:\n\n");
-    printSymTab(listing);
-  }
+void buildSymtab(TreeNode *syntaxTree)
+{
+    location = 0;
+
+    /* Global Scope 생성 및 진입 */
+    Scope global = sc_create("global");
+    sc_enter(global);
+
+    /* AST 순회 */
+    traverse(syntaxTree, scopePreProc, scopePostProc);
+
+    /* Global Scope 탈출 */
+    sc_exit();
+
+    if (TraceAnalyze)
+    {
+        fprintf(listing, "\nSymbol table:\n\n");
+        printSymTab(listing);
+    }
 }
 
 static void typeError(TreeNode * t, char * message)
