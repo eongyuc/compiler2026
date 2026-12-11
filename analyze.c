@@ -61,12 +61,61 @@ static void declareSymbol(TreeNode *t)
     }
 
     /* 현재 Scope의 Symbol Table에 등록 */
-    st_insert(t->attr.name,
-              t->lineno,
-              location++,
-              t->kind.decl,
-              t->type,
-              t);
+    t->symbol = st_insert(t->attr.name,
+                          t->lineno,
+                          location++,
+                          t->kind.decl,
+                          t->type,
+                          t);
+}
+
+static void useSymbol(TreeNode *t)
+{
+    /* 현재 Scope부터 상위 Scope까지 검색 */
+    BucketList entry = st_lookup(t->attr.name);
+
+    if (entry == NULL)
+    {
+        DeclKind kind;
+
+        /* 선언되지 않은 함수 */
+        if (t->kind.exp == CallK)
+        {
+            fprintf(listing,
+                    "Error: undeclared function \"%s\" is called at line %d\n",
+                    t->attr.name, t->lineno);
+
+            kind = FunK;
+        }
+
+        /* 선언되지 않은 변수 */
+        else
+        {
+            fprintf(listing,
+                    "Error: undeclared variable \"%s\" is used at line %d\n",
+                    t->attr.name, t->lineno);
+
+            kind = VarK;
+        }
+
+        Error = TRUE;
+
+        /* 암묵적 선언 생성 */
+        entry = st_insert(t->attr.name,
+                          t->lineno,
+                          location++,
+                          kind,
+                          Undetermined,
+                          NULL);
+    }
+    else
+    {
+        /* 기존 식별자의 등장 위치 추가 */
+        st_add_lineno(entry, t->lineno);
+    }
+
+    /* 검색 결과 저장 */
+    t->symbol = entry;
 }
 
 /* Procedure insertNode inserts 
@@ -131,7 +180,17 @@ static void scopePreProc(TreeNode *t)
             break;
 
         case ExpK:
-            break;
+          switch (t->kind.exp)
+          {
+              case IdK:
+              case CallK:
+                  useSymbol(t);
+                  break;
+
+              default:
+                  break;
+          }
+          break;
 
         default:
             break;

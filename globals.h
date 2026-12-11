@@ -95,6 +95,8 @@ typedef enum
 
 struct ScopeRec;
 
+struct BucketListRec;
+
 typedef struct treeNode
    { struct treeNode * child[MAXCHILDREN];
      struct treeNode * sibling;
@@ -107,6 +109,8 @@ typedef struct treeNode
      ExpType type; /* for type checking of exps */
 
     struct ScopeRec *scope;
+
+    struct BucketListRec *symbol;
 
    } TreeNode;
 

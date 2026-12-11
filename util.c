@@ -94,6 +94,7 @@ void printToken( TokenType token, const char* tokenString )
         t->attr.name = NULL;
         t->type = Void;
         t->scope = NULL;
+        t->symbol = NULL;
     }
 
     return t;
@@ -116,6 +117,7 @@ TreeNode * newStmtNode(StmtKind kind)
     t->attr.name = NULL;
     t->type = Void;
     t->scope = NULL;
+    t->symbol = NULL;
   }
   return t;
 }
@@ -137,6 +139,7 @@ TreeNode * newExpNode(ExpKind kind)
     t->attr.name = NULL;
     t->type = Undetermined;
     t->scope = NULL;
+    t->symbol = NULL;
   }
   return t;
 }
