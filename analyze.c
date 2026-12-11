@@ -47,6 +47,28 @@ static void nullProc(TreeNode * t)
   else return;
 }
 
+static void declareSymbol(TreeNode *t)
+{
+    /* 같은 Scope에 이미 선언되어 있는지 검사 */
+    if (st_lookup_current(t->attr.name) != NULL)
+    {
+        fprintf(listing,
+                "Error: redeclaration of \"%s\" at line %d\n",
+                t->attr.name, t->lineno);
+
+        Error = TRUE;
+        return;
+    }
+
+    /* 현재 Scope의 Symbol Table에 등록 */
+    st_insert(t->attr.name,
+              t->lineno,
+              location++,
+              t->kind.decl,
+              t->type,
+              t);
+}
+
 /* Procedure insertNode inserts 
  * identifiers stored in t into 
  * the symbol table 
@@ -55,17 +77,36 @@ static void scopePreProc(TreeNode *t)
 {
     switch (t->nodekind)
     {
-        case DeclK:
-            if (t->kind.decl == FunK)
+      case DeclK:
+        switch (t->kind.decl)
+        {
+            case VarK:
+            case ParamK:
+                declareSymbol(t);
+                break;
+
+            case FunK:
             {
+                /* 함수 이름을 상위 Scope에 등록 */
+                declareSymbol(t);
+
                 /* 함수 본문의 주소 기억 */
                 functionBody = t->child[1];
 
                 /* 함수 Scope 생성 및 진입 */
                 Scope scope = sc_create(t->attr.name);
                 sc_enter(scope);
+
+                break;
             }
-            break;
+
+            case VoidParamK:
+                break;
+
+            default:
+                break;
+        }
+        break;
 
         case StmtK:
             if (t->kind.stmt == CompK)
