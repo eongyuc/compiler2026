@@ -455,6 +455,71 @@ static void checkAssignment(TreeNode *t)
     }
 }
 
+/* 함수 호출 검사 */
+static void checkFunctionCall(TreeNode *t)
+{
+    BucketList entry = t->symbol;
+    int valid = TRUE;
+
+    /* 호출 대상이 실제로 선언된 함수인지 검사 */
+    if (entry == NULL ||
+        entry->kind != FunK ||
+        entry->declaration == NULL)
+    {
+        valid = FALSE;
+    }
+    else
+    {
+        /* 함수의 매개변수 목록 */
+        TreeNode *param = entry->declaration->child[0];
+
+        /* 실제 전달된 인자 목록 */
+        TreeNode *arg = t->child[0];
+
+        /* void는 매개변수가 없다는 의미 */
+        if (param != NULL &&
+            param->kind.decl == VoidParamK)
+        {
+            param = NULL;
+        }
+
+        /* 매개변수와 인자의 자료형 비교 */
+        while (param != NULL && arg != NULL)
+        {
+            if (param->type != arg->type ||
+                (param->type != Integer &&
+                 param->type != IntegerArray))
+            {
+                valid = FALSE;
+            }
+
+            param = param->sibling;
+            arg = arg->sibling;
+        }
+
+        /* 매개변수와 인자의 개수 검사 */
+        if (param != NULL || arg != NULL)
+        {
+            valid = FALSE;
+        }
+    }
+
+    /* 최종 자료형 결정 */
+    if (valid)
+    {
+        t->type = entry->type;
+    }
+    else
+    {
+        fprintf(listing,
+                "Error: Invalid function call at line %d (name : \"%s\")\n",
+                t->lineno, t->attr.name);
+
+        Error = TRUE;
+        t->type = Undetermined;
+    }
+}
+
 /* Expression의 자료형 검사 및 추론 */
 static void checkExpression(TreeNode *t)
 {
@@ -469,15 +534,7 @@ static void checkExpression(TreeNode *t)
             break;
 
         case CallK:
-            if (t->symbol != NULL &&
-                t->symbol->kind == FunK)
-            {
-                t->type = t->symbol->type;
-            }
-            else
-            {
-                t->type = Undetermined;
-            }
+            checkFunctionCall(t);
             break;
 
         case OpK:
@@ -509,10 +566,13 @@ static void checkStatement(TreeNode *t)
 {
     switch (t->kind.stmt)
     {
-        case CompK:
         case IfK:
         case IfElseK:
         case WhileK:
+            checkCondition(t);
+            break;
+
+        case CompK:
         case ReturnK:
         case VoidReturnK:
             break;
