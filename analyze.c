@@ -20,6 +20,9 @@ static TreeNode *functionBody = NULL;
 /* 중첩 블록의 이름을 구분하기 위한 번호 */
 static int blockCount = 0;
 
+/* 현재 Type Checking 중인 함수 */
+static TreeNode *currentFunction = NULL;
+
 /* Procedure traverse is a generic recursive 
  * syntax tree traversal routine:
  * it applies preProc in preorder and postProc 
@@ -39,14 +42,6 @@ static void traverse( TreeNode * t,
   }
 }
 
-/* nullProc is a do-nothing procedure to 
- * generate preorder-only or postorder-only
- * traversals from traverse
- */
-static void nullProc(TreeNode * t)
-{ if (t==NULL) return;
-  else return;
-}
 
 static void declareSymbol(TreeNode *t)
 {
@@ -331,66 +326,147 @@ void buildSymtab(TreeNode *syntaxTree)
     }
 }
 
-static void typeError(TreeNode * t, char * message)
-{ fprintf(listing,"Type error at line %d: %s\n",t->lineno,message);
-  Error = TRUE;
+
+/* Type Checking 오류 출력 */
+static void typeError(TreeNode *t, const char *message)
+{
+    fprintf(listing, "Error: %s at line %d\n",
+            message, t->lineno);
+
+    Error = TRUE;
 }
 
-/* Procedure checkNode performs
- * type checking at a single tree node
- */
-static void checkNode(TreeNode * t)
-{ switch (t->nodekind)
-  { case ExpK:
-      switch (t->kind.exp)
-      { case OpK:
-          if ((t->child[0]->type != Integer) ||
-              (t->child[1]->type != Integer))
-            typeError(t,"Op applied to non-integer");
-          if ((t->attr.op == EQ) || (t->attr.op == LT))
-            t->type = Boolean;
-          else
-            t->type = Integer;
-          break;
+/* Declaration의 자료형 검사 */
+static void checkDeclaration(TreeNode *t)
+{
+    switch (t->kind.decl)
+    {
+        case VarK:
+        case ParamK:
+            if (t->type == Void ||
+                t->type == VoidArray)
+            {
+                fprintf(listing,
+                        "Error: The void-type variable is declared at line %d (name : \"%s\")\n",
+                        t->lineno, t->attr.name);
+
+                Error = TRUE;
+            }
+            break;
+
+        case FunK:
+        case VoidParamK:
+            break;
+
+        default:
+            break;
+    }
+}
+
+/* Expression의 자료형 검사 및 추론 */
+static void checkExpression(TreeNode *t)
+{
+    switch (t->kind.exp)
+    {
         case ConstK:
-        case IdK:
-          t->type = Integer;
-          break;
-        default:
-          break;
-      }
-      break;
-    case StmtK:
-      switch (t->kind.stmt)
-      { case IfK:
-          if (t->child[0]->type == Integer)
-            typeError(t->child[0],"if test is not Boolean");
-          break;
-        case AssignK:
-          if (t->child[0]->type != Integer)
-            typeError(t->child[0],"assignment of non-integer value");
-          break;
-        case WriteK:
-          if (t->child[0]->type != Integer)
-            typeError(t->child[0],"write of non-integer value");
-          break;
-        case RepeatK:
-          if (t->child[1]->type == Integer)
-            typeError(t->child[1],"repeat test is not Boolean");
-          break;
-        default:
-          break;
-      }
-      break;
-    default:
-      break;
+            t->type = Integer;
+            break;
 
-  }
+        case IdK:
+            if (t->symbol == NULL ||
+                t->symbol->kind == FunK)
+            {
+                t->type = Undetermined;
+            }
+            else
+            {
+                t->type = t->symbol->type;
+            }
+            break;
+
+        case CallK:
+            if (t->symbol != NULL &&
+                t->symbol->kind == FunK)
+            {
+                t->type = t->symbol->type;
+            }
+            else
+            {
+                t->type = Undetermined;
+            }
+            break;
+
+        case OpK:
+        case AssignK:
+            t->type = Undetermined;
+            break;
+
+        default:
+            break;
+    }
 }
 
-/* Procedure typeCheck performs type checking 
- * by a postorder syntax tree traversal
- */
-void typeCheck(TreeNode * syntaxTree)
-{ traverse(syntaxTree,nullProc,checkNode);
+/* Statement의 자료형 검사 */
+static void checkStatement(TreeNode *t)
+{
+    switch (t->kind.stmt)
+    {
+        case CompK:
+        case IfK:
+        case IfElseK:
+        case WhileK:
+        case ReturnK:
+        case VoidReturnK:
+            break;
+
+        default:
+            break;
+    }
+}
+
+/* Type Checking 전처리 */
+static void typePreProc(TreeNode *t)
+{
+    if (t->nodekind == DeclK &&
+        t->kind.decl == FunK)
+    {
+        currentFunction = t;
+    }
+}
+
+/* Type Checking 후처리 */
+static void typePostProc(TreeNode *t)
+{
+    switch (t->nodekind)
+    {
+        case DeclK:
+            checkDeclaration(t);
+
+            if (t->kind.decl == FunK)
+            {
+                currentFunction = NULL;
+            }
+            break;
+
+        case ExpK:
+            checkExpression(t);
+            break;
+
+        case StmtK:
+            checkStatement(t);
+            break;
+
+        default:
+            break;
+    }
+}
+
+/* Type Checking 시작 */
+void typeCheck(TreeNode *syntaxTree)
+{
+    currentFunction = NULL;
+
+    traverse(syntaxTree,
+             typePreProc,
+             typePostProc);
 }
