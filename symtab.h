@@ -64,7 +64,13 @@ Scope sc_global(void);
  * loc = memory location is inserted only the
  * first time, otherwise ignored
  */
-void st_insert( char * name, int lineno, int loc );
+/* Symbol insertion functions */
+// loc은 컴파일러가 부여한 메모리 위치
+BucketList st_insert(char *name, int lineno, int loc,
+                     DeclKind kind, ExpType type,
+                     TreeNode *declaration);
+
+void st_add_lineno(BucketList entry, int lineno);
 
 /* Symbol lookup functions */
 BucketList st_lookup_current(char *name);

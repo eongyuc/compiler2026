@@ -31,7 +31,6 @@ static int hash ( char * key )
 
 /* the hash table */
 // 식별자를 저장하는 Hash table
-static BucketList hashTable[SIZE];
 
 static Scope globalScope = NULL;
 static Scope currentScope = NULL;
@@ -106,28 +105,84 @@ Scope sc_global(void)
  * loc = memory location is inserted only the
  * first time, otherwise ignored
  */
-void st_insert( char * name, int lineno, int loc )
-{ int h = hash(name);
-  BucketList l =  hashTable[h];
-  while ((l != NULL) && (strcmp(name,l->name) != 0))
-    l = l->next;
-  if (l == NULL) /* variable not yet in table */
-  { l = (BucketList) malloc(sizeof(struct BucketListRec));
-    l->name = name;
-    l->lines = (LineList) malloc(sizeof(struct LineListRec));
-    l->lines->lineno = lineno;
-    l->memloc = loc;
-    l->lines->next = NULL;
-    l->next = hashTable[h];
-    hashTable[h] = l; }
-  else /* found in table, so just add line number */
-  { LineList t = l->lines;
-    while (t->next != NULL) t = t->next;
-    t->next = (LineList) malloc(sizeof(struct LineListRec));
-    t->next->lineno = lineno;
-    t->next->next = NULL;
-  }
-} /* st_insert */
+BucketList st_insert(char *name, int lineno, int loc,
+                     DeclKind kind, ExpType type,
+                     TreeNode *declaration)
+{
+    // scope가 없으면 식별자를 삽입할 공간도 없음. 현재 scope 확인.
+    if (currentScope == NULL)
+        return NULL;
+
+    /* 동일 Scope의 중복 선언 방지 */
+    if (st_lookup_current(name) != NULL)
+        return NULL;
+
+    int h = hash(name);
+
+    /* 새로운 Symbol Table Entry 생성 */
+    BucketList entry =
+        (BucketList)malloc(sizeof(struct BucketListRec));
+
+    if (entry == NULL)
+    {
+        fprintf(listing, "Out of memory error\n");
+        exit(1);
+    }
+
+    /* 식별자 정보 저장 */
+    entry->name = name;
+    entry->memloc = loc;
+    entry->kind = kind;
+    entry->type = type;
+    entry->declaration = declaration;
+
+    /* 줄 번호 목록 초기화 */
+    entry->lines = NULL;
+    st_add_lineno(entry, lineno);
+
+    /* 현재 Scope의 Hash Table에 삽입 */
+    // entry가 hash table의 제일 앞으로 들어감.
+    entry->next = currentScope->hashTable[h];
+    currentScope->hashTable[h] = entry;
+
+    return entry;
+}
+
+void st_add_lineno(BucketList entry, int lineno)
+{
+    if (entry == NULL)
+        return;
+
+    LineList line =
+        (LineList)malloc(sizeof(struct LineListRec));
+
+    if (line == NULL)
+    {
+        fprintf(listing, "Out of memory error\n");
+        exit(1);
+    }
+
+    line->lineno = lineno;
+    line->next = NULL;
+
+    /* 첫 번째 등장 위치인 경우 */
+    if (entry->lines == NULL)
+    {
+        entry->lines = line;
+    }
+    else
+    {
+        /* 기존 목록의 마지막에 추가 */
+        LineList t = entry->lines;
+
+        while (t->next != NULL)
+        {
+            t = t->next;
+        }
+
+        t->next = line;
+    }
+}
 
 static BucketList st_lookup_in_scope(Scope scope, char *name)
 {
@@ -179,24 +234,42 @@ BucketList st_lookup(char *name)
  * listing of the symbol table contents 
  * to the listing file
  */
-void printSymTab(FILE * listing)
-{ int i;
-  fprintf(listing,"Variable Name  Location   Line Numbers\n");
-  fprintf(listing,"-------------  --------   ------------\n");
-  for (i=0;i<SIZE;++i)
-  { if (hashTable[i] != NULL)
-    { BucketList l = hashTable[i];
-      while (l != NULL)
-      { LineList t = l->lines;
-        fprintf(listing,"%-14s ",l->name);
-        fprintf(listing,"%-8d  ",l->memloc);
-        while (t != NULL)
-        { fprintf(listing,"%4d ",t->lineno);
-          t = t->next;
+void printSymTab(FILE *listing)
+{
+    Scope scope = scopeList;
+
+    while (scope != NULL)
+    {
+        fprintf(listing, "\nScope: %s\n", scope->name);
+
+        fprintf(listing,
+                "Variable Name  Location   Line Numbers\n");
+        fprintf(listing,
+                "-------------  --------   ------------\n");
+
+        for (int i = 0; i < SIZE; i++)
+        {
+            BucketList entry = scope->hashTable[i];
+
+            while (entry != NULL)
+            {
+                fprintf(listing, "%-14s ", entry->name);
+                fprintf(listing, "%-8d  ", entry->memloc);
+
+                LineList line = entry->lines;
+
+                while (line != NULL)
+                {
+                    fprintf(listing, "%4d ", line->lineno);
+                    line = line->next;
+                }
+
+                fprintf(listing, "\n");
+
+                entry = entry->next;
+            }
         }
-        fprintf(listing,"\n");
-        l = l->next;
-      }
+
+        scope = scope->next;
     }
-  }
-} /* printSymTab */
+}
