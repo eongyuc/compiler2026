@@ -561,6 +561,40 @@ static void checkCondition(TreeNode *t)
     }
 }
 
+/* 반환문의 자료형 검사 */
+static void checkReturn(TreeNode *t)
+{
+    if (currentFunction == NULL)
+    {
+        typeError(t, "Invalid return");
+        return;
+    }
+
+    ExpType returnType = currentFunction->type;
+
+    switch (t->kind.stmt)
+    {
+        case ReturnK:
+            if (returnType != Integer ||
+                t->child[0]->type != Integer)
+            {
+                typeError(t, "Invalid return");
+            }
+            break;
+
+        case VoidReturnK:
+            if (returnType != Void)
+            {
+                typeError(t, "Invalid return");
+            }
+            break;
+
+        default:
+            break;
+    }
+}
+
+
 /* Statement의 자료형 검사 */
 static void checkStatement(TreeNode *t)
 {
@@ -572,9 +606,12 @@ static void checkStatement(TreeNode *t)
             checkCondition(t);
             break;
 
-        case CompK:
         case ReturnK:
         case VoidReturnK:
+            checkReturn(t);
+            break;
+
+        case CompK:
             break;
 
         default:
