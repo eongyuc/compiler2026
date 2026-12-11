@@ -13,6 +13,12 @@
 /* counter for variable memory locations */
 static int location = 0;
 
+/* 현재 분석 중인 함수의 Compound Statement */
+static TreeNode *functionBody = NULL;
+
+/* 중첩 블록의 이름을 구분하기 위한 번호 */
+static int blockCount = 0;
+
 /* Procedure traverse is a generic recursive 
  * syntax tree traversal routine:
  * it applies preProc in preorder and postProc 
@@ -47,26 +53,51 @@ static void nullProc(TreeNode * t)
  */
 static void scopePreProc(TreeNode *t)
 {
-    /* 현재 AST Node가 속한 Scope 기록 */
-    t->scope = sc_current();
-
     switch (t->nodekind)
     {
         case DeclK:
-            /* Declaration 처리 */
+            if (t->kind.decl == FunK)
+            {
+                /* 함수 본문의 주소 기억 */
+                functionBody = t->child[1];
+
+                /* 함수 Scope 생성 및 진입 */
+                Scope scope = sc_create(t->attr.name);
+                sc_enter(scope);
+            }
             break;
 
         case StmtK:
-            /* Statement 처리 */
+            if (t->kind.stmt == CompK)
+            {
+                /* 함수 본문이 아닌 경우에만 Scope 생성 */
+                if (t != functionBody)
+                {
+                    char *name = malloc(32);
+
+                    if (name == NULL)
+                    {
+                        fprintf(listing, "Out of memory error\n");
+                        exit(1);
+                    }
+
+                    snprintf(name, 32, "block%d", ++blockCount);
+
+                    Scope scope = sc_create(name);
+                    sc_enter(scope);
+                }
+            }
             break;
 
         case ExpK:
-            /* Expression 처리 */
             break;
 
         default:
             break;
     }
+
+    /* 현재 Node가 속한 Scope 기록 */
+    t->scope = sc_current();
 }
 
 static void scopePostProc(TreeNode *t)
@@ -74,11 +105,24 @@ static void scopePostProc(TreeNode *t)
     switch (t->nodekind)
     {
         case DeclK:
-            /* 함수 Scope 탈출 처리 */
+            if (t->kind.decl == FunK)
+            {
+                /* 함수 Scope 탈출 */
+                sc_exit();
+
+                functionBody = NULL;
+            }
             break;
 
         case StmtK:
-            /* Compound Scope 탈출 처리 */
+            if (t->kind.stmt == CompK)
+            {
+                /* 중첩 블록인 경우에만 Scope 탈출 */
+                if (t != functionBody)
+                {
+                    sc_exit();
+                }
+            }
             break;
 
         default:
@@ -92,6 +136,8 @@ static void scopePostProc(TreeNode *t)
 void buildSymtab(TreeNode *syntaxTree)
 {
     location = 0;
+    functionBody = NULL;
+    blockCount = 0;
 
     /* Global Scope 생성 및 진입 */
     Scope global = sc_create("global");
