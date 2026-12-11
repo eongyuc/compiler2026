@@ -493,6 +493,17 @@ static void checkExpression(TreeNode *t)
     }
 }
 
+/* 조건식의 자료형 검사 */
+static void checkCondition(TreeNode *t)
+{
+    TreeNode *condition = t->child[0];
+
+    if (condition->type != Integer)
+    {
+        typeError(t, "Invalid condition");
+    }
+}
+
 /* Statement의 자료형 검사 */
 static void checkStatement(TreeNode *t)
 {
