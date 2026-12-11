@@ -363,6 +363,60 @@ static void checkDeclaration(TreeNode *t)
     }
 }
 
+/* 식별자 및 배열 인덱싱 검사 */
+static void checkIdentifier(TreeNode *t)
+{
+    ExpType declaredType = Undetermined;
+
+    if (t->symbol != NULL &&
+        t->symbol->kind != FunK)
+    {
+        declaredType = t->symbol->type;
+    }
+
+    /* 배열 인덱싱이 없는 경우 */
+    if (t->child[0] == NULL)
+    {
+        t->type = declaredType;
+        return;
+    }
+
+    /* 배열 인덱싱이 있는 경우 */
+    int valid = TRUE;
+
+    /* 인덱스의 자료형 검사 */
+    if (t->child[0]->type != Integer)
+    {
+        fprintf(listing,
+                "Error: Invalid array indexing at line %d (name : \"%s\"). Indices should be integer\n",
+                t->lineno, t->attr.name);
+
+        Error = TRUE;
+        valid = FALSE;
+    }
+
+    /* 식별자가 정수 배열인지 검사 */
+    if (declaredType != IntegerArray)
+    {
+        fprintf(listing,
+                "Error: Invalid array indexing at line %d (name : \"%s\"). Indexing can only be allowed for int[] variables\n",
+                t->lineno, t->attr.name);
+
+        Error = TRUE;
+        valid = FALSE;
+    }
+
+    /* 최종 자료형 결정 */
+    if (valid)
+    {
+        t->type = Integer;
+    }
+    else
+    {
+        t->type = Undetermined;
+    }
+}
+
 /* Expression의 자료형 검사 및 추론 */
 static void checkExpression(TreeNode *t)
 {
@@ -373,15 +427,7 @@ static void checkExpression(TreeNode *t)
             break;
 
         case IdK:
-            if (t->symbol == NULL ||
-                t->symbol->kind == FunK)
-            {
-                t->type = Undetermined;
-            }
-            else
-            {
-                t->type = t->symbol->type;
-            }
+            checkIdentifier(t);
             break;
 
         case CallK:
