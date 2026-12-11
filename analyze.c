@@ -417,6 +417,44 @@ static void checkIdentifier(TreeNode *t)
     }
 }
 
+/* 이항 연산 검사 */
+static void checkOperation(TreeNode *t)
+{
+    TreeNode *left = t->child[0];
+    TreeNode *right = t->child[1];
+
+    if (left->type == Integer &&
+        right->type == Integer)
+    {
+        t->type = Integer;
+    }
+    else
+    {
+        typeError(t, "Invalid operation");
+        t->type = Undetermined;
+    }
+}
+
+/* 대입 연산 검사 */
+static void checkAssignment(TreeNode *t)
+{
+    TreeNode *left = t->child[0];
+    TreeNode *right = t->child[1];
+
+    if ((left->type == Integer &&
+         right->type == Integer) ||
+        (left->type == IntegerArray &&
+         right->type == IntegerArray))
+    {
+        t->type = left->type;
+    }
+    else
+    {
+        typeError(t, "Invalid assignment");
+        t->type = Undetermined;
+    }
+}
+
 /* Expression의 자료형 검사 및 추론 */
 static void checkExpression(TreeNode *t)
 {
@@ -443,8 +481,11 @@ static void checkExpression(TreeNode *t)
             break;
 
         case OpK:
+            checkOperation(t);
+            break;
+
         case AssignK:
-            t->type = Undetermined;
+            checkAssignment(t);
             break;
 
         default:
